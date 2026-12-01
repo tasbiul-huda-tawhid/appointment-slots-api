@@ -1,45 +1,40 @@
-# Appointment Slots API: adding pagination without breaking clients
+# Appointment Slots API
 
-This is a small, AI-assisted portfolio demo with seven fictional appointments. It is not a booking system, a production service, or a submission of coursework.
+**[Try the demo](https://tasbiul-huda-tawhid.github.io/appointment-slots-api/)** · [Run it locally with the live API](#run-it-locally)
 
-## Why keep two routes?
+This small Python project gives other apps a list of appointment times. It doesn’t book appointments. All seven times are fictional.
 
-Existing clients expect a JSON array containing all slots. Returning the first three records with a successful HTTP status would quietly break them. The legacy route deliberately keeps its original shape and order. A separate, opt-in route adds pagination.
+Click **Get all 7** to see what an old app gets in one request. Click **Get 3 at a time**, then **Next page**, to see what a new app gets: three times, three more, then the last one.
 
-| Route | Contract |
-| --- | --- |
-| `GET /slots` | All seven slots in a JSON array, in order. |
-| `GET /v2/slots?limit=3&offset=0` | An object with `items` and `next_offset`. Follow offsets 0, 3, and 6 for page sizes 3, 3, and 1. The final offset is null. |
+## Why make two versions?
 
-A slot contains `id` and `starts_at` (an ISO 8601 UTC timestamp). The v2 route defaults to limit 3 and offset 0. It accepts a limit from 1 to 50 and an offset from 0 to the end of the list. An offset exactly at the end returns an empty page; invalid, repeated, or unknown parameters return a JSON 400 error.
+Imagine a front desk has an app that expects the full list of appointments. If the server starts sending only the first three, that app might show the wrong schedule even though the request succeeded. The project adds a new route for smaller pages and leaves the old route alone. That lets new apps load less data up front without making old apps change.
 
-## Run it
+The online demo uses saved responses from the Python API. The local demo calls the real Python server with each click.
 
-Use Python 3.9 or newer. No additional packages are required.
+## Run it locally
+
+You need Python 3.9 or newer. No extra packages.
 
 ```sh
 python3 api.py
 ```
 
-In another terminal:
+Open [http://127.0.0.1:8000/demo](http://127.0.0.1:8000/demo) in your browser. Press Ctrl+C in the terminal to stop the server.
 
-```sh
-curl http://127.0.0.1:8000/slots
-curl 'http://127.0.0.1:8000/v2/slots?limit=3&offset=0'
-curl 'http://127.0.0.1:8000/v2/slots?limit=3&offset=3'
-curl 'http://127.0.0.1:8000/v2/slots?limit=3&offset=6'
-```
+| Request | What comes back |
+| --- | --- |
+| `GET /slots` | All seven slots in one JSON list. |
+| `GET /v2/slots?limit=3&offset=0` | The first three slots and the starting point for the next page. |
 
-Stop the server with Ctrl+C.
+Each slot has an ID and a UTC start time. The new route returns `items` and `next_offset`. No next page is shown when `next_offset` is null. The default page size is 3; invalid parameters return a JSON error.
 
-## Run the contract tests
+## Run the tests
 
 ```sh
 python3 -m unittest discover -s tests -v
 ```
 
-The tests start a real local HTTP server. They check the original array shape and exact ID order, reconstruct the legacy response from all three new pages, and cover invalid parameters and the end of the list. The legacy assertion fails if a server returns HTTP 200 with only one page.
+The tests check all seven legacy slots and reconstruct that same list from the three new pages. If the old app receives just three slots, the test fails even when the server returns HTTP 200.
 
-## Deliberate limits
-
-Data is static and in memory. There is no authentication, persistence, live appointment data or deployment. Offset pagination is sufficient for this fixed dataset; a changing dataset would warrant a stable ordering key and a separate decision about cursor pagination.
+This is a standalone, AI-assisted portfolio demo. It uses static sample data, with no accounts, database, real bookings, or deployed Python backend.

@@ -1,5 +1,6 @@
 """Local HTTP portfolio demo with a stable legacy response and opt-in pagination."""
 import json
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
@@ -37,6 +38,21 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         target = urlsplit(self.path)
+        demo_files = {
+            "/demo": ("index.html", "text/html; charset=utf-8"),
+            "/demo/": ("index.html", "text/html; charset=utf-8"),
+            "/demo.js": ("demo.js", "text/javascript; charset=utf-8"),
+            "/demo/demo.js": ("demo.js", "text/javascript; charset=utf-8"),
+        }
+        if target.path in demo_files:
+            filename, content_type = demo_files[target.path]
+            data = (Path(__file__).resolve().parent / "docs" / filename).read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if target.path == "/slots":
             # Never apply defaults from the new route to the legacy contract.
             return self.send_json(200, SLOTS)
